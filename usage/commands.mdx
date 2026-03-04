@@ -1,0 +1,157 @@
+---
+title: Commands
+description: Complete reference for Runway commands
+---
+
+Runway provides a set of commands for managing the plugin and testing MiniMessage formatting.
+
+## Command Reference
+
+### /runway reload
+
+Reloads all Runway configuration files and reinitializes placeholder resolvers.
+
+<ParamField path="command" type="string" required>
+  `/runway reload`
+</ParamField>
+
+<ParamField path="permission" type="string" default="runway.reload">
+  Required permission to execute this command
+</ParamField>
+
+**What gets reloaded:**
+- `config.yml` settings
+- `placeholders.yml` custom placeholders
+- Placeholder hook connections (PlaceholderAPI/MiniPlaceholders)
+- All listener configurations
+
+**Example usage:**
+
+```bash
+/runway reload
+```
+
+**Expected output:**
+
+```
+Runway » Configuration was reloaded successfully!
+```
+
+The command also plays a bell sound (`block.note_block.bell`) to the executor upon successful reload.
+
+<Note>
+  After modifying any configuration files, you must run `/runway reload` for changes to take effect. The plugin does not auto-reload configuration.
+</Note>
+
+---
+
+### /runway parse
+
+Parses and previews MiniMessage text formatting in real-time. This is useful for testing your MiniMessage syntax before using it in other plugins.
+
+<ParamField path="command" type="string" required>
+  `/runway parse <text>`
+</ParamField>
+
+<ParamField path="text" type="string" required>
+  The text to parse with MiniMessage formatting. Can include any valid MiniMessage tags.
+</ParamField>
+
+<ParamField path="permission" type="string" default="none">
+  No permission required - available to all players
+</ParamField>
+
+**How it works:**
+
+The command automatically adds the `[mm]` prefix to your text (see ProcessHandler.java:51), then processes it through Runway's full formatting pipeline including:
+- MiniMessage tag parsing
+- Custom placeholder resolution
+- PlaceholderAPI/MiniPlaceholders (if enabled)
+
+**Example usage:**
+
+```bash
+/runway parse <gradient:red:blue>Hello World!</gradient>
+/runway parse <rainbow>This is a rainbow message
+/runway parse <hover:show_text:'<green>Tooltip'>Hover me!</hover>
+/runway parse You have <yellow>%player_level%</yellow> levels
+```
+
+**Expected output:**
+
+```
+Runway » Parsed text: [formatted result]
+```
+
+The command plays different sounds based on the result:
+- Success: `entity.experience_orb.pickup` (level up sound)
+- Failure: `block.note_block.bass` (error sound)
+
+**Error handling:**
+
+<Accordion title="Empty text">
+  If you don't provide any text:
+  
+  ```bash
+  /runway parse
+  ```
+  
+  **Output:** `Runway » Not enough arguments. Please use a valid argument!`
+</Accordion>
+
+<Accordion title="Legacy color codes detected">
+  If your text contains legacy color codes (§):
+  
+  ```bash
+  /runway parse §cThis won't work
+  ```
+  
+  **Output:** `Runway » Failed to parse the text. Make sure it can be parsed!`
+  
+  <Warning>
+    Runway blocks legacy color codes in the parse command to prevent conflicts. Use MiniMessage color tags instead: `<red>`, `<blue>`, etc.
+  </Warning>
+</Accordion>
+
+---
+
+## Permission Nodes
+
+| Permission | Default | Description |
+|------------|---------|-------------|
+| `runway.reload` | op | Allows reloading Runway configuration |
+| `/runway parse` | everyone | No permission required for testing MiniMessage |
+
+<Info>
+  The permission nodes are defined in RunwayCommand.java:29. Server administrators can assign `runway.reload` to specific roles or players using your permission plugin.
+</Info>
+
+## Command Implementation Details
+
+For developers interested in the implementation:
+
+- Commands are registered using the Triumph CMD framework (RunwayCommand.java:15)
+- The reload command calls `ConfigManager.reload()` and `ProcessHandler.reloadPlaceholders()` (RunwayCommand.java:31-32)
+- The parse command uses `@Join(" ")` to concatenate all arguments (RunwayCommand.java:38)
+- All feedback messages are configurable in `lang.yml`
+- Sound effects are played using Bukkit's native sound system (RunwayCommand.java:34, 41, 47, 53)
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Test Before Deploy" icon="vial">
+    Always use `/runway parse` to test your MiniMessage syntax before adding it to plugin configs.
+  </Card>
+  
+  <Card title="Reload After Changes" icon="rotate">
+    Remember to run `/runway reload` after editing config files. Changes won't apply automatically.
+  </Card>
+  
+  <Card title="Check Permissions" icon="shield">
+    Ensure administrators have the `runway.reload` permission for configuration management.
+  </Card>
+  
+  <Card title="Listen for Feedback" icon="volume">
+    Sound effects provide immediate feedback about command success or failure.
+  </Card>
+</CardGroup>

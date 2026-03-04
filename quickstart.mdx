@@ -1,80 +1,269 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Get started with Runway and create your first MiniMessage formatted text
 ---
 
-## Get started in three steps
+This guide will help you create your first formatted messages using Runway. You'll learn how to use the `[mm]` prefix, test formatting with commands, and configure basic settings.
 
-Get your documentation site running locally and make your first customization.
+## Your first formatted message
 
-### Step 1: Set up your local environment
+By default, Runway requires the `[mm]` prefix to identify messages that should be formatted with MiniMessage. This prefix can appear anywhere in the message.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+<Steps>
+  <Step title="Test with the parse command">
+    The easiest way to see Runway in action is with the `/runway parse` command:
+
+    ```bash
+    /runway parse <gradient:red:blue>Hello World!</gradient>
+    ```
+
+    You should see a beautiful gradient from red to blue applied to "Hello World!" in the chat.
+
+    <Info>
+    The `/runway parse` command automatically adds the `[mm]` prefix for you, so you don't need to include it when testing.
+    </Info>
+  </Step>
+
+  <Step title="Try more MiniMessage tags">
+    Experiment with different MiniMessage formatting tags:
+
+    <CodeGroup>
+    ```bash Colors
+    /runway parse <red>Red text <blue>and blue text
+    ```
+
+    ```bash Rainbow
+    /runway parse <rainbow>Rainbow text is amazing!
+    ```
+
+    ```bash Gradients
+    /runway parse <gradient:#ff0000:#00ff00:#0000ff>Multi-color gradient
+    ```
+
+    ```bash Bold and italic
+    /runway parse <bold><italic>Bold and italic text
+    ```
+
+    ```bash Hover text
+    /runway parse <hover:show_text:'Hover over me!'>Hover here
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Use the prefix in plugin messages">
+    Now try using the `[mm]` prefix with any plugin message. For example, if you have a plugin that broadcasts messages, you can add formatting:
+
+    ```
+    [mm]<gradient:green:aqua>Welcome to the server!</gradient>
+    ```
+
+    The `[mm]` prefix tells Runway to parse this message with MiniMessage. The prefix is removed from the final output.
+
+    <Note>
+    The `[mm]` prefix can appear at the beginning, middle, or end of your message. Runway will find it and remove it before displaying the formatted text.
+    </Note>
+  </Step>
+</Steps>
+
+## Using placeholders
+
+If you have PlaceholderAPI or MiniPlaceholders installed, you can use dynamic placeholders in your formatted messages.
+
+<Steps>
+  <Step title="Enable placeholder support">
+    Open `plugins/Runway/config.yml` and enable your placeholder plugin:
+
+    ```yaml
+    placeholder-hook:
+      placeholderapi: true  # Enable if you have PlaceholderAPI
+      miniplaceholders: true  # Enable if you have MiniPlaceholders
+    ```
+
+    Reload the configuration:
+    ```bash
+    /runway reload
+    ```
+
+    <Warning>
+    You need the `runway.reload` permission to use the reload command.
+    </Warning>
+  </Step>
+
+  <Step title="Use the [p] prefix for placeholders">
+    By default, you need both the `[mm]` prefix for MiniMessage and the `[p]` prefix for placeholders:
+
+    ```
+    [mm][p]<gradient:gold:yellow>Welcome, %player_name%!</gradient>
+    ```
+
+    This will:
+    1. Parse the MiniMessage gradient
+    2. Replace `%player_name%` with the player's name using PlaceholderAPI
+  </Step>
+
+  <Step title="Configure custom placeholders">
+    You can define static custom placeholders in `plugins/Runway/placeholders.yml`:
+
+    ```yaml
+    custom-placeholders:
+      server_name: <gradient:red:blue>MyServer</gradient>
+      website: example.com
+      discord: discord.gg/example
+    ```
+
+    Use them in messages with the standard MiniMessage placeholder syntax:
+
+    ```
+    [mm]Join <server_name> at <website>!
+    ```
+
+    <Info>
+    Custom placeholders support MiniMessage formatting in their values, allowing you to create reusable formatted text snippets.
+    </Info>
+  </Step>
+</Steps>
+
+## Configuration options
+
+Customize Runway's behavior to fit your server's needs.
+
+### Disable prefix requirement
+
+If you want all messages to be formatted without requiring the `[mm]` prefix:
+
+```yaml config.yml
+require-prefix:
+  minimessage: false  # Format all messages automatically
+  placeholders: false  # Parse placeholders in all messages
+```
+
+<Warning>
+Disabling the prefix requirement means Runway will attempt to parse all messages. Make sure your existing messages are compatible with MiniMessage syntax, or they may display incorrectly.
+</Warning>
+
+### Control which content gets formatted
+
+Enable or disable formatting for specific packet types:
+
+```yaml config.yml
+listeners:
+  system-messages: true  # Chat and plugin messages
+  tablist: true          # Player list
+  titles: true           # Titles and subtitles
+  scoreboards: false     # Team-based scoreboards
+  inventory:
+    title: true          # Menu titles
+    items: true          # Item names and lores
+  items: true            # Item names and lores
+```
+
+### Item formatting options
+
+Control how items are displayed:
+
+```yaml config.yml
+# Remove italics from item names and lores for cleaner appearance
+disable-italics: true
+```
+
+<Tip>
+Minecraft adds italics to all item names and lores by default. Setting `disable-italics: true` gives you cleaner text by automatically adding `<italic:false>` to item formatting.
+</Tip>
+
+### Legacy color handling
+
+If you have plugins using old color codes (like `§c` for red):
+
+```yaml config.yml
+# Convert legacy § color codes to safe & character
+ignore-legacy: true
+```
+
+This prevents legacy colors from interfering with MiniMessage parsing.
+
+## Special features
+
+### Action bar messages
+
+Send messages to the action bar (above the hotbar) using the `[actionbar]` prefix:
+
+```
+[mm][actionbar]<gradient:green:aqua>You found a secret!
+```
+
+This works with system messages and will display in the action bar instead of chat.
+
+### Escaping MiniMessage tags
+
+If you need to display literal angle brackets without parsing them as tags:
+
+```
+[mm]Use \<gradient> for gradients
+```
+
+The `\<` will be converted to a literal `<` in the output.
+
+## Commands reference
+
+Runway provides two commands:
+
+<CardGroup cols={2}>
+  <Card title="/runway parse" icon="wand-magic-sparkles">
+    **Usage**: `/runway parse <text>`
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    Parse and preview MiniMessage formatted text. Available to all players.
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    **Example**:
+    ```bash
+    /runway parse <rainbow>Hello!</rainbow>
+    ```
+  </Card>
 
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+  <Card title="/runway reload" icon="rotate">
+    **Usage**: `/runway reload`
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Reload configuration files and custom placeholders.
+    
+    **Permission**: `runway.reload`
+  </Card>
+</CardGroup>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Common examples
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Here are some practical examples you can use right away:
 
-### Step 3: Go live
+<CodeGroup>
+```text Welcome message
+[mm]<gradient:gold:yellow>Welcome to the server, %player_name%!</gradient>
+```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```text Server announcement
+[mm][p]<bold><aqua>[Server]</aqua></bold> <white>There are <yellow>%server_online%</yellow> players online!
+```
+
+```text Shop item lore
+[mm]<gray>Price: <gold>$500
+[mm]<green>Click to purchase!
+```
+
+```text Title
+[mm]<gradient:red:gold>LEVEL UP!</gradient>
+```
+
+```text Action bar
+[mm][actionbar]<yellow>⚠</yellow> <red>You are entering a PvP zone!
+```
+</CodeGroup>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Now that you understand the basics, you can:
 
-<CardGroup cols={2}>
+- Explore the full [MiniMessage documentation](https://docs.advntr.dev/minimessage/format.html) to learn about all available tags
+- Configure Runway to work with your existing plugins
+- Create custom placeholders for frequently used formatted text
+- Set up PlaceholderAPI expansions for dynamic content
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Info>
+For support or questions, open an issue on GitHub or contact the developer on Discord: `@mrafonso`
+</Info>

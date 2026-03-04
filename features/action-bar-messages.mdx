@@ -1,0 +1,431 @@
+---
+title: 'Action bar messages'
+description: 'Redirect system messages to the action bar with MiniMessage formatting'
+keywords: ['actionbar', 'action bar', 'system messages', 'chat']
+icon: 'comment'
+---
+
+## Overview
+
+Runway can redirect system messages (plugin chat messages) to the action bar using the `[actionbar]` prefix. This is useful for displaying temporary notifications without cluttering the chat.
+
+Action bar messages:
+- Appear above the hotbar
+- Display for 2-3 seconds by default
+- Don't persist in chat history
+- Can include full MiniMessage formatting
+- Support placeholders
+
+## The [actionbar] prefix
+
+Add `[actionbar]` to any system message to send it to the action bar instead of chat:
+
+```yaml
+message: "[actionbar][mm]<green>✓ Item purchased!"
+```
+
+The prefix can be combined with `[mm]` and `[p]` for full formatting support:
+
+```yaml
+balance-update: "[actionbar][mm][p]<gold>Balance: <white>$%vault_eco_balance%"
+```
+
+<Info>
+The `[actionbar]` prefix is checked in the SystemChatListener and only affects system messages, not player chat.
+</Info>
+
+## How it works
+
+From SystemChatListener.java:32-36:
+
+```java SystemChatListener.java
+if (message.contains("[actionbar]")) {
+    message = message.replace("[actionbar]", "");
+    e.setCancelled(true);
+    player.sendActionBar(handler.processComponent(message, player));
+}
+```
+
+The implementation:
+1. Checks if the message contains `[actionbar]`
+2. Removes the prefix from the message
+3. Cancels the original chat packet
+4. Sends the processed message to the player's action bar
+
+This means the message is intercepted at the packet level before it reaches chat, and redirected to the action bar with full MiniMessage processing.
+
+## Configuration requirements
+
+System messages must be enabled in the config for action bar messages to work:
+
+```yaml config.yml
+listeners:
+  system-messages: true  # Required for [actionbar] to work
+```
+
+<Warning>
+If `system-messages` is disabled, the `[actionbar]` prefix will not be processed and messages will appear in chat normally.
+</Warning>
+
+## Use cases
+
+### Economy notifications
+
+Perfect for transaction confirmations that don't need to persist in chat:
+
+<CodeGroup>
+
+```yaml Purchase confirmations
+purchase-success: "[actionbar][mm]<green>✓ Purchased for <gold>$%price%"
+purchase-fail: "[actionbar][mm]<red>✗ Insufficient funds"
+```
+
+```yaml Balance updates
+balance: "[actionbar][mm][p]<gold>Balance: <white>$%vault_eco_balance%"
+payment-received: "[actionbar][mm]<green>+ $%amount% from %player%"
+```
+
+</CodeGroup>
+
+### Status updates
+
+Show temporary status messages without cluttering chat:
+
+<CodeGroup>
+
+```yaml Progress tracking
+quest-progress: "[actionbar][mm][p]<gray>Quest Progress: <gold>%quest_progress%<gray>/<gold>%quest_total%"
+level-xp: "[actionbar][mm][p]<green>XP: %player_xp%/%player_xp_to_next_level%"
+```
+
+```yaml Cooldowns
+cooldown: "[actionbar][mm]<red>Ability on cooldown: <white>%cooldown%s"
+ready: "[actionbar][mm]<green>✓ Ability ready!"
+```
+
+</CodeGroup>
+
+### Game mechanics
+
+Display real-time game information:
+
+<CodeGroup>
+
+```yaml Combat
+low-health: "[actionbar][mm]<red>⚠ Low Health!"
+healing: "[actionbar][mm]<green>+ %amount% HP"
+```
+
+```yaml Resource gathering
+mining: "[actionbar][mm][p]<gray>Blocks Mined: <gold>%blocks_mined%"
+farming: "[actionbar][mm]<green>+ %crops% crops harvested"
+```
+
+```yaml Area notifications
+enter-region: "[actionbar][mm]<gradient:green:blue>Entering: %region_name%</gradient>"
+leave-region: "[actionbar][mm]<gray>Leaving: %region_name%"
+```
+
+</CodeGroup>
+
+### Permission checks
+
+Quiet permission denied messages:
+
+```yaml
+no-permission: "[actionbar][mm]<red>✗ You don't have permission to do that"
+no-access: "[actionbar][mm]<red>⚠ This area is restricted"
+```
+
+### Minigame events
+
+<CodeGroup>
+
+```yaml Round info
+round-start: "[actionbar][mm]<gradient:gold:yellow><bold>ROUND %round% START!</bold></gradient>"
+round-end: "[actionbar][mm]<gray>Round ended"
+```
+
+```yaml Objectives
+objective: "[actionbar][mm]<gold>Objective: <white>%objective_text%"
+time-remaining: "[actionbar][mm]<red>⏱ Time remaining: <white>%time%"
+```
+
+```yaml Team status
+team-score: "[actionbar][mm][p]<blue>Blue: %blue_score%</blue> <red>Red: %red_score%</red>"
+```
+
+</CodeGroup>
+
+## Formatting examples
+
+### Basic formatted messages
+
+<CodeGroup>
+
+```text Simple color
+[actionbar][mm]<green>Operation successful!
+```
+
+```text Gradient
+[actionbar][mm]<gradient:red:yellow>Warning: Low resources</gradient>
+```
+
+```text With icon
+[actionbar][mm]<gold>⭐ Achievement unlocked!
+```
+
+</CodeGroup>
+
+### With placeholders
+
+<CodeGroup>
+
+```text Player stats
+[actionbar][mm][p]<gray>Health: <red>%player_health%</red> | Hunger: <gold>%player_food_level%</gold>
+```
+
+```text Economy
+[actionbar][mm][p]<gold>$%vault_eco_balance%</gold> <dark_gray>|</dark_gray> <green>%vault_group%
+```
+
+```text Location
+[actionbar][mm][p]<gray>%player_world% [%player_x%, %player_y%, %player_z%]
+```
+
+</CodeGroup>
+
+### Complex formatting
+
+```text
+[actionbar][mm][p]<gradient:gold:yellow><bold>⚔ Combat Stats</bold></gradient> <dark_gray>|</dark_gray> <red>❤ %player_health%</red> <dark_gray>|</dark_gray> <gold>Kills: %statistic_player_kills%</gold>
+```
+
+## Before & after examples
+
+### Economy plugin messages
+
+<Tabs>
+  <Tab title="Before">
+    Chat cluttered with transaction messages:
+    ```
+    [Economy] You purchased Stone Sword for $50
+    [Economy] You purchased Iron Helmet for $75
+    [Economy] You purchased Health Potion for $25
+    [Economy] Your balance is: $350
+    ```
+  </Tab>
+  <Tab title="After">
+    Messages appear briefly in action bar:
+    ```yaml config
+    purchase: "[actionbar][mm]<green>✓ Purchased <white>%item%</white> for <gold>$%price%"
+    balance: "[actionbar][mm][p]<gold>Balance: <white>$%vault_eco_balance%"
+    ```
+    
+    Chat remains clean, notifications visible only when needed.
+  </Tab>
+</Tabs>
+
+### Quest notifications
+
+<Tabs>
+  <Tab title="Before">
+    ```
+    [Quests] Quest updated: Kill 10 Zombies (5/10)
+    [Quests] Quest updated: Kill 10 Zombies (6/10)
+    [Quests] Quest updated: Kill 10 Zombies (7/10)
+    ```
+  </Tab>
+  <Tab title="After">
+    ```yaml config
+    quest-progress: "[actionbar][mm]<gray>Quest: <gold>%quest_name%</gold> <dark_gray>[<green>%progress%<dark_gray>/<green>%total%<dark_gray>]"
+    ```
+    
+    Progress updates in action bar, chat stays readable.
+  </Tab>
+</Tabs>
+
+## Multiple prefixes
+
+You can combine all three prefixes for maximum functionality:
+
+```yaml
+message: "[actionbar][mm][p]<gradient:gold:yellow>Balance: <white>$%vault_eco_balance%</gradient>"
+```
+
+Processing order:
+1. `[actionbar]` - Redirect to action bar
+2. `[mm]` - Enable MiniMessage parsing
+3. `[p]` - Enable placeholder parsing
+
+All prefixes are removed before the final message is displayed.
+
+<Tip>
+The order of prefixes doesn't matter. `[mm][p][actionbar]` works the same as `[actionbar][mm][p]`.
+</Tip>
+
+## Practical plugin configurations
+
+### Shop plugin
+
+<CodeGroup>
+
+```yaml messages.yml
+purchase:
+  success: "[actionbar][mm]<green>✓ Purchased <white>%item%</white> for <gold>$%price%"
+  insufficient-funds: "[actionbar][mm]<red>✗ You need <gold>$%required%</gold> more"
+  item-sold: "[actionbar][mm]<green>+ $%amount% from selling <white>%item%"
+```
+
+```yaml config.yml
+show-balance-on-transaction: true
+balance-message: "[actionbar][mm][p]<gray>Balance: <gold>$%vault_eco_balance%"
+```
+
+</CodeGroup>
+
+### Skills plugin
+
+```yaml
+skill-up: "[actionbar][mm][p]<gradient:gold:yellow><bold>%skill% LEVEL UP!</bold></gradient> <gray>(<green>%level%<gray>)"
+xp-gain: "[actionbar][mm]<gray>+%xp% <gold>%skill%</gold> XP"
+ability-ready: "[actionbar][mm]<green>✓ %ability% ready! (Right-click)"
+ability-cooldown: "[actionbar][mm]<red>%ability% on cooldown: %time%s"
+```
+
+### Claims/Protection plugin
+
+```yaml
+enter-claim: "[actionbar][mm]<gradient:green:blue>%owner%'s claim</gradient>"
+leave-claim: "[actionbar][mm]<gray>Wilderness"
+cannot-build: "[actionbar][mm]<red>✗ You can't build here"
+claim-created: "[actionbar][mm]<green>✓ Claim created: %size% blocks"
+```
+
+### Teleport plugin
+
+```yaml
+teleporting: "[actionbar][mm]<gold>Teleporting in <white>%seconds%s<gold>..."
+teleport-success: "[actionbar][mm]<green>✓ Teleported to <white>%destination%"
+teleport-cancelled: "[actionbar][mm]<red>✗ Teleport cancelled (moved)"
+cooldown: "[actionbar][mm]<red>Teleport cooldown: <white>%time%s"
+```
+
+## Best practices
+
+<Steps>
+  <Step title="Use action bar for temporary info">
+    Reserve action bar for information that doesn't need to persist:
+    - Transaction confirmations
+    - Progress updates
+    - Temporary status messages
+    - Cooldown notifications
+  </Step>
+  
+  <Step title="Keep chat for important messages">
+    Leave important information in chat:
+    - Announcements
+    - Direct player messages
+    - Error messages requiring attention
+    - Information players might need to reference
+  </Step>
+  
+  <Step title="Avoid action bar spam">
+    Don't send action bar messages more than once per second. Rapid updates can be distracting and hard to read.
+  </Step>
+  
+  <Step title="Use clear visual indicators">
+    Include symbols to quickly convey message type:
+    - ✓ for success
+    - ✗ for failure
+    - ⚠ for warnings
+    - ⏱ for timers
+    - ❤ for health
+  </Step>
+</Steps>
+
+## Timing considerations
+
+Action bar messages display for approximately 2-3 seconds. Plan your message frequency accordingly:
+
+<AccordionGroup>
+  <Accordion title="Rapid updates">
+    For real-time stats (health, XP), send updates every 1-2 seconds:
+    ```yaml
+    health-display: "[actionbar][mm][p]<red>❤ %player_health%<gray>/<red>%player_max_health%"
+    ```
+  </Accordion>
+  
+  <Accordion title="Event-based messages">
+    For events (purchases, achievements), send once per event:
+    ```yaml
+    purchase: "[actionbar][mm]<green>✓ Purchase complete!"
+    ```
+  </Accordion>
+  
+  <Accordion title="Persistent information">
+    For information that should stay visible, consider using the scoreboard instead of action bar.
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Action bar messages not appearing">
+    1. Verify `system-messages: true` in config
+    2. Ensure the message is a system message (plugin message), not player chat
+    3. Check that the `[actionbar]` prefix is present
+    4. Reload Runway: `/runway reload`
+  </Accordion>
+  
+  <Accordion title="Message appears in chat instead">
+    The `[actionbar]` prefix is only processed for system messages (chat packets from plugins). If you see the message in chat:
+    - It might be a player chat message, not a system message
+    - System messages listener might be disabled
+    - The packet type might not be SYSTEM_CHAT_MESSAGE
+  </Accordion>
+  
+  <Accordion title="Formatting not working">
+    Remember to include all necessary prefixes:
+    ```yaml
+    # Wrong - no [mm] prefix
+    message: "[actionbar]<green>Success!"
+    
+    # Right - includes [mm]
+    message: "[actionbar][mm]<green>Success!"
+    ```
+  </Accordion>
+  
+  <Accordion title="Message too long">
+    Action bar has limited space. If your message is cut off:
+    - Shorten the text
+    - Remove unnecessary decorations
+    - Use abbreviations
+    - Split into multiple sequential messages
+  </Accordion>
+</AccordionGroup>
+
+## Testing action bar messages
+
+Use the parse command to test action bar messages:
+
+```bash
+/runway parse [actionbar][mm]<gradient:gold:yellow>Test message</gradient>
+```
+
+This will send the formatted message to your action bar.
+
+<Info>
+The parse command is perfect for testing different formats and placeholders before adding them to plugin configs.
+</Info>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="MiniMessage formatting" icon="palette" href="/features/minimessage-formatting">
+    Learn about gradients, colors, and interactive elements
+  </Card>
+  <Card title="Placeholder integration" icon="brackets-curly" href="/features/placeholder-integration">
+    Add dynamic placeholders to action bar messages
+  </Card>
+</CardGroup>

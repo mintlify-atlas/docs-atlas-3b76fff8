@@ -1,0 +1,136 @@
+---
+title: Building from Source
+description: Learn how to compile Runway from source code
+icon: hammer
+---
+
+This guide will walk you through building Runway from source using Gradle.
+
+## Prerequisites
+
+Before building Runway, ensure you have the following installed:
+
+- **Java 21** - Required for compilation
+- **Git** - To clone the repository
+- **Internet connection** - For downloading dependencies
+
+## Clone the Repository
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Runway repository from GitHub:
+    
+    ```bash
+    git clone https://github.com/xMrAfonso/Runway.git
+    cd Runway
+    ```
+  </Step>
+
+  <Step title="Build with Gradle">
+    Run the Gradle build command:
+    
+    ```bash
+    gradle clean build
+    ```
+    
+    This will:
+    - Clean any previous build artifacts
+    - Compile the source code
+    - Run the `shadowJar` task (included in the build)
+    - Generate the final JAR file
+  </Step>
+
+  <Step title="Locate the compiled JAR">
+    After a successful build, find your compiled JAR file at:
+    
+    ```
+    build/libs/Runway-<version>-all.jar
+    ```
+    
+    The `-all` suffix indicates this is the shaded JAR with all dependencies included.
+  </Step>
+
+  <Step title="Install the plugin">
+    Copy the JAR file to your server's `plugins` folder and restart your server.
+  </Step>
+</Steps>
+
+## Build Configuration
+
+Runway uses Paper's Plugin Loader, which means:
+
+<Info>
+  **No manual shading required** - Dependencies are automatically handled by Paper's Plugin Loader system. The build process takes care of everything.
+</Info>
+
+### Dependencies
+
+The plugin compiles with the following dependencies:
+
+- **Paper API** (1.21.11) - Core server API
+- **PacketEvents** (2.11.1) - For packet-level manipulation
+- **PlaceholderAPI** (2.11.5) - Optional placeholder support
+- **MiniPlaceholders** (2.2.3) - Optional MiniMessage placeholder support
+
+### Gradle Tasks
+
+Common Gradle tasks you can use:
+
+```bash
+# Clean build artifacts
+gradle clean
+
+# Compile the plugin
+gradle build
+
+# Create shaded JAR
+gradle shadowJar
+
+# Run a test server (requires Paper)
+gradle runServer
+```
+
+## Troubleshooting Build Issues
+
+<AccordionGroup>
+  <Accordion title="Java version mismatch">
+    Runway requires Java 21. Verify your Java version:
+    
+    ```bash
+    java -version
+    ```
+    
+    If you have multiple Java versions, set `JAVA_HOME` to point to Java 21.
+  </Accordion>
+
+  <Accordion title="Gradle wrapper not found">
+    If `gradle` command is not found, use the Gradle wrapper instead:
+    
+    ```bash
+    # Linux/macOS
+    ./gradlew clean build
+    
+    # Windows
+    gradlew.bat clean build
+    ```
+  </Accordion>
+
+  <Accordion title="Dependency download failures">
+    If dependencies fail to download:
+    - Check your internet connection
+    - Verify you can access Maven repositories
+    - Try running with `--refresh-dependencies` flag:
+    
+    ```bash
+    gradle clean build --refresh-dependencies
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+After successfully building Runway:
+
+- Copy the JAR to your server's plugins folder
+- Follow the [Installation](/installation) guide to configure the plugin
+- Check out [Configuration](/configuration) for customization options

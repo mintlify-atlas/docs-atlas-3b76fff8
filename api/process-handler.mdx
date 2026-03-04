@@ -1,0 +1,290 @@
+---
+title: ProcessHandler
+description: API reference for Runway's ProcessHandler utility class
+---
+
+## Overview
+
+The `ProcessHandler` class is Runway's core utility for processing text components and items with MiniMessage formatting, placeholders, and custom styling. It handles the conversion of strings and components with support for PlaceholderAPI, MiniPlaceholders, and custom placeholders defined in your configuration.
+
+**Package:** `me.mrafonso.runway.util`
+
+## Getting an Instance
+
+The `ProcessHandler` is typically accessed through Runway's main plugin instance:
+
+```java
+ProcessHandler processHandler = Runway.getInstance().getProcessHandler();
+```
+
+## Constructor
+
+<ParamField path="configManager" type="ConfigManager" required>
+  The ConfigManager instance used to access configuration and placeholder settings
+</ParamField>
+
+```java
+public ProcessHandler(ConfigManager configManager)
+```
+
+## Methods
+
+### processComponent (String)
+
+Processes a string into a Component with MiniMessage formatting, placeholders, and styling applied.
+
+```java
+public Component processComponent(@Nullable String s, @Nullable Player player)
+```
+
+<ParamField path="s" type="String" required>
+  The string to process. Can contain MiniMessage tags, placeholders, and special prefixes.
+  
+  **Special Prefixes:**
+  - `[mm]` - Indicates MiniMessage formatting (required if `require-prefix.minimessage` is enabled)
+  - `[p]` - Indicates placeholder processing (required if `require-prefix.placeholders` is enabled)
+</ParamField>
+
+<ParamField path="player" type="Player">
+  The player context for placeholder resolution. Required for player-specific placeholders from PlaceholderAPI or MiniPlaceholders.
+</ParamField>
+
+<ResponseField name="return" type="Component">
+  The processed Component with all formatting and placeholders applied. Returns `Component.empty()` if input is null.
+</ResponseField>
+
+#### Example
+
+```java
+ProcessHandler handler = Runway.getInstance().getProcessHandler();
+Player player = // ... get player
+
+// Basic MiniMessage formatting
+Component welcome = handler.processComponent(
+    "<gradient:blue:aqua>Welcome to the server!</gradient>",
+    null
+);
+player.sendMessage(welcome);
+
+// With player placeholders
+Component greeting = handler.processComponent(
+    "[p]Hello <player_name>, you have %player_level% levels!",
+    player
+);
+player.sendMessage(greeting);
+
+// With custom placeholders defined in placeholders.yml
+Component info = handler.processComponent(
+    "Server: <server_name> | Version: <server_version>",
+    null
+);
+```
+
+### processComponent (Component)
+
+Processes an existing Component by serializing it and applying all formatting rules.
+
+```java
+public Component processComponent(@Nullable Component component, @Nullable Player player)
+```
+
+<ParamField path="component" type="Component" required>
+  The Component to process. Will be serialized to MiniMessage format and reprocessed.
+</ParamField>
+
+<ParamField path="player" type="Player">
+  The player context for placeholder resolution.
+</ParamField>
+
+<ResponseField name="return" type="Component">
+  The reprocessed Component with all formatting applied.
+</ResponseField>
+
+#### Example
+
+```java
+Component original = Component.text("Original text");
+Component processed = handler.processComponent(original, player);
+```
+
+### processComponent (List)
+
+Processes a list of Components, applying formatting to each one.
+
+```java
+public List<Component> processComponent(@Nullable List<Component> components, @Nullable Player player)
+```
+
+<ParamField path="components" type="List<Component>" required>
+  The list of Components to process. Commonly used for item lore.
+</ParamField>
+
+<ParamField path="player" type="Player">
+  The player context for placeholder resolution.
+</ParamField>
+
+<ResponseField name="return" type="List<Component>">
+  A new list containing all processed Components. Returns empty list if input is null.
+</ResponseField>
+
+#### Example
+
+```java
+List<Component> lore = Arrays.asList(
+    Component.text("<gray>Rarity: <gold>Legendary"),
+    Component.text("[p]Owner: %player_name%")
+);
+
+List<Component> processedLore = handler.processComponent(lore, player);
+```
+
+### processItem
+
+Processes an ItemStack by applying formatting to its display name and lore.
+
+```java
+public ItemStack processItem(@Nullable ItemStack item, @Nullable Player player)
+```
+
+<ParamField path="item" type="ItemStack" required>
+  The PacketEvents ItemStack to process. Both display name and lore will have formatting applied.
+</ParamField>
+
+<ParamField path="player" type="Player">
+  The player context for placeholder resolution in item text.
+</ParamField>
+
+<ResponseField name="return" type="ItemStack">
+  The processed ItemStack with formatted display name and lore. Returns null if input is null.
+</ResponseField>
+
+<Note>
+  This method uses PacketEvents' `ItemStack` type, not Bukkit's. The conversion is handled internally using `SpigotConversionUtil`.
+</Note>
+
+#### Example
+
+```java
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
+
+// Create or get a PacketEvents ItemStack
+ItemStack item = // ... your item
+
+// Process the item with player context
+ItemStack processedItem = handler.processItem(item, player);
+
+// Now the item's display name and lore have MiniMessage formatting applied
+```
+
+### processItems
+
+Processes a list of ItemStacks, applying formatting to each one.
+
+```java
+public List<ItemStack> processItems(@Nullable List<ItemStack> items, @Nullable Player player)
+```
+
+<ParamField path="items" type="List<ItemStack>" required>
+  The list of PacketEvents ItemStacks to process.
+</ParamField>
+
+<ParamField path="player" type="Player">
+  The player context for placeholder resolution.
+</ParamField>
+
+<ResponseField name="return" type="List<ItemStack>">
+  A new list containing all processed ItemStacks. Returns empty list if input is null.
+</ResponseField>
+
+#### Example
+
+```java
+List<ItemStack> inventory = // ... get items
+List<ItemStack> processedInventory = handler.processItems(inventory, player);
+```
+
+### reloadPlaceholders
+
+Reloads custom placeholders from the placeholders configuration file. This method should be called after modifying placeholders.yml.
+
+```java
+public void reloadPlaceholders()
+```
+
+<Note>
+  This method is automatically called when Runway reloads. You typically don't need to call this manually unless you're modifying placeholders programmatically.
+</Note>
+
+#### Example
+
+```java
+// After modifying placeholders.yml
+Runway.getInstance().getConfigManager().reload();
+Runway.getInstance().getProcessHandler().reloadPlaceholders();
+```
+
+## Configuration Options
+
+The `ProcessHandler` behavior is controlled by several configuration options in `config.yml`:
+
+- **require-prefix.minimessage** (default: `true`) - Whether `[mm]` prefix is required for MiniMessage formatting
+- **require-prefix.placeholders** (default: `true`) - Whether `[p]` prefix is required for placeholder processing
+- **placeholder-hook.placeholderapi** (default: `false`) - Enable PlaceholderAPI integration
+- **placeholder-hook.miniplaceholders** (default: `false`) - Enable MiniPlaceholders integration
+- **ignore-legacy** (default: `false`) - Whether to ignore legacy color codes (§)
+- **disable-italics** (default: `true`) - Automatically disable italics for processed text
+
+## Full Example
+
+Here's a complete example showing how to use ProcessHandler in your plugin:
+
+```java
+import me.mrafonso.runway.Runway;
+import me.mrafonso.runway.util.ProcessHandler;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public class MyPlugin extends JavaPlugin {
+    
+    @Override
+    public void onEnable() {
+        // Get ProcessHandler from Runway
+        ProcessHandler handler = Runway.getInstance().getProcessHandler();
+        
+        // Example 1: Send formatted message
+        Player player = // ... get player
+        Component message = handler.processComponent(
+            "<gradient:gold:yellow>⭐ Achievement Unlocked!</gradient>",
+            player
+        );
+        player.sendMessage(message);
+        
+        // Example 2: Create formatted item
+        ItemStack item = // ... create item
+        ItemMeta meta = item.getItemMeta();
+        
+        // Set display name with formatting
+        meta.displayName(handler.processComponent(
+            "<rainbow>Legendary Sword</rainbow>",
+            null
+        ));
+        
+        // Set lore with player-specific placeholders
+        meta.lore(handler.processComponent(
+            Arrays.asList(
+                Component.text("<gray>Damage: <red>50</red>"),
+                Component.text("[p]<gray>Owned by: <gold>%player_name%</gold>")
+            ),
+            player
+        ));
+        
+        item.setItemMeta(meta);
+    }
+}
+```
+
+## See Also
+
+- [ConfigManager](/api/config-manager) - Access Runway's configuration
+- [MiniMessage Documentation](https://docs.advntr.dev/minimessage/) - Learn about MiniMessage formatting

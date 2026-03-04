@@ -1,0 +1,346 @@
+---
+title: 'MiniMessage formatting'
+description: 'Enable rich text formatting in any plugin using MiniMessage syntax'
+keywords: ['minimessage', 'formatting', 'colors', 'gradients', 'hover', 'click events']
+icon: 'palette'
+---
+
+## What is MiniMessage?
+
+MiniMessage is a modern text formatting system for Minecraft that replaces legacy color codes with a powerful, tag-based syntax. Unlike traditional `&c` color codes, MiniMessage supports:
+
+- Gradients and smooth color transitions
+- Hex colors for precise color matching
+- Interactive elements (hover text, click events)
+- Font changes and text decorations
+- Clean, readable syntax
+
+Runway brings MiniMessage support to any plugin by intercepting and processing packets at the protocol level, meaning you can use MiniMessage formatting in plugins that don't natively support it.
+
+## What can be formatted?
+
+Runway can format messages from any plugin across these game elements:
+
+<CardGroup cols={2}>
+  <Card title="Chat messages" icon="message">
+    System messages and plugin notifications
+  </Card>
+  <Card title="Titles & subtitles" icon="heading">
+    Screen titles and subtitle text
+  </Card>
+  <Card title="Items" icon="cube">
+    Item names and lore text
+  </Card>
+  <Card title="Inventory menus" icon="grid">
+    Menu titles and item descriptions
+  </Card>
+  <Card title="Tab list" icon="list">
+    Player list header and footer
+  </Card>
+  <Card title="Scoreboards" icon="chart-line">
+    Team prefixes and suffixes
+  </Card>
+</CardGroup>
+
+Each element can be individually enabled or disabled in the config:
+
+```yaml config.yml
+listeners:
+  system-messages: true
+  tablist: true
+  titles: true
+  scoreboards: false
+  inventory:
+    title: true
+    items: true
+  items: true
+```
+
+## The [mm] prefix
+
+By default, Runway requires the `[mm]` prefix to identify text that should be formatted with MiniMessage. This prefix can appear anywhere in the text and is removed during processing.
+
+<CodeGroup>
+
+```yaml Example plugin message
+broadcast: "[mm]<gradient:red:blue>Welcome to the server!</gradient>"
+```
+
+```yaml Item lore
+lore:
+  - "[mm]<gray>Rarity: <gradient:gold:yellow>Legendary</gradient>"
+  - "[mm]<dark_gray>Click to use"
+```
+
+```yaml Title
+title: "[mm]<rainbow>Epic Victory!"
+subtitle: "[mm]<gray>You defeated the boss"
+```
+
+</CodeGroup>
+
+### How the prefix works
+
+Here's the actual implementation from ProcessHandler.java:66-82:
+
+```java ProcessHandler.java
+boolean requirePrefixMM = config.getOrDefault("require-prefix.minimessage", true);
+
+if (requirePrefixMM && !s.contains("[mm]")) {
+    if (s.contains("§")) return Component.text(s);
+    else return miniMessage.deserialize(s);
+}
+
+if (s.contains("§")) {
+    if (ignoreLegacy) {
+        s = s.replace("§", "&");
+    } else {
+        config.set("ignore-legacy", true);
+        Bukkit.getLogger().log(Level.WARNING, "Detected Legacy colors! Runway is now ignoring legacy colors.");
+    }
+}
+
+s = s.replace("[mm]", "");
+s = s.replace("\\<", "<");
+```
+
+The prefix is checked first, then removed before processing. You can disable the prefix requirement in config:
+
+```yaml config.yml
+require-prefix:
+  minimessage: false  # Format ALL text with MiniMessage
+```
+
+<Warning>
+Disabling the prefix means all plugin messages will be processed as MiniMessage. This may cause issues with plugins that use `<` and `>` characters literally.
+</Warning>
+
+## MiniMessage syntax examples
+
+### Basic colors
+
+<CodeGroup>
+
+```text Input
+[mm]<red>Error:</red> <gray>Could not find player
+```
+
+```text Output
+Error: Could not find player
+```
+
+</CodeGroup>
+
+### Hex colors
+
+<CodeGroup>
+
+```text Input
+[mm]<#FF5733>Custom color text
+```
+
+```text Input (with formatting)
+[mm]<#FF5733><bold>Bold custom color
+```
+
+</CodeGroup>
+
+### Gradients
+
+<CodeGroup>
+
+```text Two-color gradient
+[mm]<gradient:red:blue>This text fades from red to blue</gradient>
+```
+
+```text Multi-color gradient
+[mm]<gradient:red:yellow:green>Rainbow fade effect</gradient>
+```
+
+```text Hex gradients
+[mm]<gradient:#FF5733:#33FF57>Smooth custom transition</gradient>
+```
+
+</CodeGroup>
+
+### Rainbow text
+
+```text
+[mm]<rainbow>Animated rainbow text!</rainbow>
+```
+
+<Tip>
+Rainbow text cycles through all colors automatically. It works great for titles and special announcements.
+</Tip>
+
+### Text decorations
+
+<CodeGroup>
+
+```text Formatting
+[mm]<bold>Bold text
+[mm]<italic>Italic text
+[mm]<underlined>Underlined text
+[mm]<strikethrough>Strikethrough text
+```
+
+```text Combined
+[mm]<red><bold>Red and bold!
+[mm]<#FF5733><italic><underlined>Hex + italic + underline
+```
+
+</CodeGroup>
+
+### Hover events
+
+```text
+[mm]<hover:show_text:'<green>This is tooltip text!'>Hover over me</hover>
+```
+
+<CodeGroup>
+
+```text Multi-line hover
+[mm]<hover:show_text:'Line 1<newline>Line 2<newline>Line 3'>Hover me</hover>
+```
+
+```text Formatted hover
+[mm]<hover:show_text:'<gold><bold>Epic Sword</bold><newline><gray>Damage: 10'>Epic Sword</hover>
+```
+
+</CodeGroup>
+
+### Click events
+
+<CodeGroup>
+
+```text Run command
+[mm]<click:run_command:/help>Click for help</click>
+```
+
+```text Suggest command
+[mm]<click:suggest_command:/msg player >Click to message</click>
+```
+
+```text Open URL
+[mm]<click:open_url:'https://example.com'>Visit website</click>
+```
+
+```text Copy to clipboard
+[mm]<click:copy_to_clipboard:'Text to copy'>Click to copy</click>
+```
+
+</CodeGroup>
+
+### Combined effects
+
+```text
+[mm]<gradient:gold:yellow><bold><hover:show_text:'<green>Click to teleport!'><click:run_command:/spawn>Teleport to spawn</click></hover></bold></gradient>
+```
+
+This creates clickable, hoverable text with a gradient effect.
+
+## Before & after examples
+
+### Chat plugin messages
+
+<CodeGroup>
+
+```yaml Before (legacy)
+prefix: "&8[&cServer&8]&7"
+message: "&aPlayer &f%player% &ajoined the game!"
+```
+
+```yaml After (MiniMessage)
+prefix: "[mm]<dark_gray>[<gradient:red:dark_red>Server</gradient>]"
+message: "[mm]<green>Player <white>%player%</white> joined the game!"
+```
+
+</CodeGroup>
+
+### Economy plugin messages
+
+<CodeGroup>
+
+```yaml Before
+balance: "&eBalance: &f$%balance%"
+insufficient-funds: "&cYou don't have enough money!"
+```
+
+```yaml After
+balance: "[mm]<gradient:gold:yellow>Balance:</gradient> <white>$%balance%"
+insufficient-funds: "[mm]<red><bold>⚠</bold> You don't have enough money!"
+```
+
+</CodeGroup>
+
+### Quest plugin items
+
+<CodeGroup>
+
+```yaml Before
+name: "&6&lQuest Item"
+lore:
+  - "&7Rarity: &aUncommon"
+  - "&7Click to start quest"
+```
+
+```yaml After
+name: "[mm]<gradient:gold:yellow><bold>Quest Item</bold></gradient>"
+lore:
+  - "[mm]<gray>Rarity: <green>Uncommon</green>"
+  - "[mm]<dark_gray><italic>Click to start quest"
+```
+
+</CodeGroup>
+
+## Escaping MiniMessage tags
+
+If you need to display literal `<` or `>` characters, escape them:
+
+```text
+[mm]Use \<tag\> for formatting
+```
+
+The ProcessHandler automatically handles escaped tags (line 82):
+
+```java ProcessHandler.java
+s = s.replace("\\<", "<");
+```
+
+## Disabling italics in items
+
+By default, Minecraft italicizes item names and lore. Runway automatically adds `<italic:false>` to prevent this:
+
+```java ProcessHandler.java
+boolean disableItalics = config.getOrDefault("disable-italics", true);
+if (disableItalics) s = noItalics + s;
+```
+
+You can disable this behavior in config:
+
+```yaml config.yml
+disable-italics: false
+```
+
+## Legacy color code handling
+
+If Runway detects legacy color codes (`§`), it can automatically convert them to `&` to prevent conflicts:
+
+```yaml config.yml
+ignore-legacy: true
+```
+
+<Info>
+When legacy colors are detected, Runway will log a warning and automatically enable `ignore-legacy` to prevent formatting issues.
+</Info>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Placeholder integration" icon="brackets-curly" href="/features/placeholder-integration">
+    Combine MiniMessage with PlaceholderAPI
+  </Card>
+  <Card title="Action bar messages" icon="comment" href="/features/action-bar-messages">
+    Send formatted messages to action bar
+  </Card>
+</CardGroup>

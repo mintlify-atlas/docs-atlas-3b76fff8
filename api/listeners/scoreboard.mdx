@@ -1,0 +1,269 @@
+---
+title: ScoreboardListener
+description: Formats scoreboard objectives and score entries
+---
+
+The `ScoreboardListener` intercepts scoreboard-related packets to format objective titles and score entry text. This enables sidebar scoreboards to use MiniMessage formatting and placeholders for dynamic, per-player content.
+
+## Packet Types
+
+Intercepts three packet types:
+
+- **`PacketType.Play.Server.SCOREBOARD_OBJECTIVE`** - Scoreboard objective creation/update
+- **`PacketType.Play.Server.UPDATE_SCORE`** - Individual score entry updates
+- **`PacketType.Play.Server.DISPLAY_SCOREBOARD`** - Scoreboard display position changes
+
+## Configuration
+
+```yaml
+listeners:
+  scoreboards: true
+```
+
+When disabled, scoreboard packets are sent unmodified to the client.
+
+## Class Structure
+
+```java
+public class ScoreboardListener extends AbstractListener {
+    public ScoreboardListener(ProcessHandler processHandler, ConfigManager configManager) {
+        super(processHandler, configManager);
+    }
+
+    @Override
+    public void onPacketPlaySend(PacketPlaySendEvent e) {
+        // Implementation
+    }
+}
+```
+
+Source: [ScoreboardListener.java:13-44](/home/daytona/workspace/source/src/main/java/me/mrafonso/runway/listeners/ScoreboardListener.java:13)
+
+## Implementation Details
+
+### 1. Packet Type Validation
+
+```java
+PacketTypeCommon type = e.getPacketType();
+if (!config.getOrDefault("listeners.scoreboards", true) || (
+    type != PacketType.Play.Server.SCOREBOARD_OBJECTIVE &&
+    type != PacketType.Play.Server.UPDATE_SCORE) &&
+    type != PacketType.Play.Server.DISPLAY_SCOREBOARD) {
+    
+    return;
+}
+```
+
+Source: [ScoreboardListener.java:20-27](/home/daytona/workspace/source/src/main/java/me/mrafonso/runway/listeners/ScoreboardListener.java:20)
+
+The listener exits early if:
+- The listener is disabled in the configuration
+- The packet type doesn't match any of the three scoreboard packet types
+
+### 2. Objective Title Processing
+
+```java
+Player player = e.getPlayer();
+
+if (type == PacketType.Play.Server.SCOREBOARD_OBJECTIVE) {
+    WrapperPlayServerScoreboardObjective packet = new WrapperPlayServerScoreboardObjective(e);
+    packet.setDisplayName(handler.processComponent(packet.getDisplayName(), player));
+}
+```
+
+Source: [ScoreboardListener.java:29-34](/home/daytona/workspace/source/src/main/java/me/mrafonso/runway/listeners/ScoreboardListener.java:29)
+
+When a scoreboard objective is created or updated:
+1. Wraps the packet in `WrapperPlayServerScoreboardObjective`
+2. Extracts the display name (objective title)
+3. Processes it through `ProcessHandler`
+4. Sets the formatted display name back to the packet
+
+### 3. Display Scoreboard Handling
+
+```java
+else if (type == PacketType.Play.Server.DISPLAY_SCOREBOARD) {
+    WrapperPlayServerDisplayScoreboard packet = new WrapperPlayServerDisplayScoreboard(e);
+    packet.setScoreName("testing");
+}
+```
+
+Source: [ScoreboardListener.java:35-38](/home/daytona/workspace/source/src/main/java/me/mrafonso/runway/listeners/ScoreboardListener.java:35)
+
+<Warning>
+This implementation sets a hardcoded score name "testing". This appears to be debug code and may need refinement for production use.
+</Warning>
+
+### 4. Score Entry Processing
+
+```java
+else {
+    WrapperPlayServerUpdateScore packet = new WrapperPlayServerUpdateScore(e);
+    packet.setEntityDisplayName(handler.processComponent(packet.getEntityDisplayName(), player));
+}
+```
+
+Source: [ScoreboardListener.java:39-42](/home/daytona/workspace/source/src/main/java/me/mrafonso/runway/listeners/ScoreboardListener.java:39)
+
+When a score entry is updated:
+1. Wraps the packet in `WrapperPlayServerUpdateScore`
+2. Extracts the entity display name (score line text)
+3. Processes it through `ProcessHandler`
+4. Sets the formatted display name back to the packet
+
+## Usage Example
+
+When creating a scoreboard:
+
+```java
+Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
+Objective objective = scoreboard.registerNewObjective(
+    "sidebar",
+    "dummy",
+    Component.text("<gradient:gold:yellow>Server Stats</gradient>")
+);
+
+Score playerScore = objective.getScore("<green>Players: %server_online%");
+playerScore.setScore(1);
+
+Score balanceScore = objective.getScore("<yellow>Balance: $%player_balance%");
+balanceScore.setScore(2);
+
+player.setScoreboard(scoreboard);
+```
+
+The listener will:
+1. **Objective Title**: Process the gradient formatting for "Server Stats"
+2. **Score Entries**: 
+   - Resolve `%server_online%` placeholder
+   - Resolve per-player `%player_balance%` placeholder
+   - Apply color codes (`<green>`, `<yellow>`)
+
+Result:
+- Title displays with a gold-to-yellow gradient
+- Each player sees personalized balance
+- Player count is shared across all players
+
+## Processing Flow
+
+<Tabs>
+  <Tab title="Objective Creation">
+    <Steps>
+      <Step title="Objective Registered">
+        Server sends SCOREBOARD_OBJECTIVE packet
+      </Step>
+      
+      <Step title="Interception">
+        ScoreboardListener intercepts the packet
+      </Step>
+      
+      <Step title="Title Extraction">
+        Extracts the objective display name
+      </Step>
+      
+      <Step title="Processing">
+        Resolves placeholders and MiniMessage formatting
+      </Step>
+      
+      <Step title="Update">
+        Sets formatted title back to the packet
+      </Step>
+      
+      <Step title="Display">
+        Scoreboard title appears on player's screen
+      </Step>
+    </Steps>
+  </Tab>
+  
+  <Tab title="Score Updates">
+    <Steps>
+      <Step title="Score Changed">
+        Server sends UPDATE_SCORE packet
+      </Step>
+      
+      <Step title="Interception">
+        ScoreboardListener intercepts the packet
+      </Step>
+      
+      <Step title="Text Extraction">
+        Extracts the score entry display name
+      </Step>
+      
+      <Step title="Processing">
+        Resolves placeholders and formatting
+      </Step>
+      
+      <Step title="Update">
+        Sets formatted text back to the packet
+      </Step>
+      
+      <Step title="Display">
+        Score line updates on the scoreboard
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Per-Player Scoreboards
+
+Since processing includes the player parameter, each player can see personalized scoreboards:
+
+```java
+Objective objective = scoreboard.registerNewObjective(
+    "stats",
+    "dummy",
+    Component.text("<rainbow>%player_name%'s Stats</rainbow>")
+);
+
+Score rank = objective.getScore("Rank: <gold>%player_rank%</gold>");
+Score kills = objective.getScore("Kills: <red>%player_kills%</red>");
+Score deaths = objective.getScore("Deaths: <gray>%player_deaths%</gray>");
+```
+
+Each player sees their own:
+- Name in the title
+- Rank, kills, and death count
+- Personalized statistics
+
+## Team-Based Scoreboards
+
+<Info>
+The listener processes display names for score entries, which are often used with team-based scoreboard implementations where teams control line text formatting.
+</Info>
+
+Many scoreboard libraries use teams to create dynamic scoreboards. This listener ensures that team-based score entries are properly formatted with placeholders and MiniMessage syntax.
+
+## Dependencies
+
+- **PacketEvents**: For packet interception
+- **WrapperPlayServerScoreboardObjective**: Packet wrapper for objective packets
+- **WrapperPlayServerUpdateScore**: Packet wrapper for score update packets
+- **WrapperPlayServerDisplayScoreboard**: Packet wrapper for display position packets
+- **ProcessHandler**: For placeholder resolution and formatting
+
+## Related Components
+
+- [ProcessHandler](/api/core/process-handler) - Handles text processing
+- [ConfigManager](/api/core/config-manager) - Manages listener configuration
+
+## Common Use Cases
+
+1. **Server Information Boards**
+   - Display player count, TPS, server stats
+   - Show server IP or website
+   - Real-time status indicators
+
+2. **Player Statistics**
+   - Personal stats like kills, deaths, playtime
+   - Economy balance and rank
+   - Level and experience progress
+
+3. **Game Information**
+   - Match timers and scores
+   - Team information
+   - Objective progress
+
+4. **Dynamic Content**
+   - Rotating tips or announcements
+   - Event countdowns
+   - Leaderboards
