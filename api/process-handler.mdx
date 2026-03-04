@@ -11,11 +11,21 @@ The `ProcessHandler` class is Runway's core utility for processing text componen
 
 ## Getting an Instance
 
-The `ProcessHandler` is typically accessed through Runway's main plugin instance:
+Runway does not expose a public API to access the `ProcessHandler` directly. If you need to use Runway's processing capabilities in your own plugin, you should create your own instance:
 
 ```java
-ProcessHandler processHandler = Runway.getInstance().getProcessHandler();
+// Get Runway's ConfigManager
+Runway runwayPlugin = (Runway) Bukkit.getPluginManager().getPlugin("Runway");
+ConfigManager configManager = new ConfigManager(runwayPlugin);
+
+// Create your own ProcessHandler instance
+ProcessHandler processHandler = new ProcessHandler(configManager);
+processHandler.reloadPlaceholders();
 ```
+
+<Note>
+Runway uses ProcessHandler internally for packet processing. The examples below show how the class works, but most users won't need to instantiate it directly.
+</Note>
 
 ## Constructor
 
@@ -56,7 +66,10 @@ public Component processComponent(@Nullable String s, @Nullable Player player)
 #### Example
 
 ```java
-ProcessHandler handler = Runway.getInstance().getProcessHandler();
+// Create ProcessHandler instance (see "Getting an Instance" above)
+ProcessHandler handler = new ProcessHandler(configManager);
+handler.reloadPlaceholders();
+
 Player player = // ... get player
 
 // Basic MiniMessage formatting
@@ -218,9 +231,9 @@ public void reloadPlaceholders()
 #### Example
 
 ```java
-// After modifying placeholders.yml
-Runway.getInstance().getConfigManager().reload();
-Runway.getInstance().getProcessHandler().reloadPlaceholders();
+// After modifying placeholders.yml programmatically
+configManager.reload();
+processHandler.reloadPlaceholders();
 ```
 
 ## Configuration Options
@@ -246,15 +259,19 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class MyPlugin extends JavaPlugin {
+    private ProcessHandler processHandler;
     
     @Override
     public void onEnable() {
-        // Get ProcessHandler from Runway
-        ProcessHandler handler = Runway.getInstance().getProcessHandler();
+        // Create ProcessHandler instance
+        Runway runwayPlugin = (Runway) getServer().getPluginManager().getPlugin("Runway");
+        ConfigManager configManager = new ConfigManager(runwayPlugin);
+        processHandler = new ProcessHandler(configManager);
+        processHandler.reloadPlaceholders();
         
         // Example 1: Send formatted message
         Player player = // ... get player
-        Component message = handler.processComponent(
+        Component message = processHandler.processComponent(
             "<gradient:gold:yellow>⭐ Achievement Unlocked!</gradient>",
             player
         );
@@ -265,13 +282,13 @@ public class MyPlugin extends JavaPlugin {
         ItemMeta meta = item.getItemMeta();
         
         // Set display name with formatting
-        meta.displayName(handler.processComponent(
+        meta.displayName(processHandler.processComponent(
             "<rainbow>Legendary Sword</rainbow>",
             null
         ));
         
         // Set lore with player-specific placeholders
-        meta.lore(handler.processComponent(
+        meta.lore(processHandler.processComponent(
             Arrays.asList(
                 Component.text("<gray>Damage: <red>50</red>"),
                 Component.text("[p]<gray>Owned by: <gold>%player_name%</gold>")

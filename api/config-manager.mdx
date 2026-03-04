@@ -11,10 +11,11 @@ The `ConfigManager` class manages all of Runway's configuration files including 
 
 ## Getting an Instance
 
-The `ConfigManager` is accessed through Runway's main plugin instance:
+Runway does not expose public methods to access ConfigManager directly. If you need configuration access in your own plugin, create your own instance:
 
 ```java
-ConfigManager configManager = Runway.getInstance().getConfigManager();
+Runway runwayPlugin = (Runway) Bukkit.getPluginManager().getPlugin("Runway");
+ConfigManager configManager = new ConfigManager(runwayPlugin);
 ```
 
 ## Constructor
@@ -24,11 +25,11 @@ public ConfigManager(Runway plugin)
 ```
 
 <ParamField path="plugin" type="Runway" required>
-  The Runway plugin instance. This is handled internally and you don't need to construct ConfigManager yourself.
+  The Runway plugin instance. Required to access the plugin's resource files and data folder.
 </ParamField>
 
 <Note>
-  The ConfigManager is automatically initialized when Runway starts. You should use `Runway.getInstance().getConfigManager()` instead of creating your own instance.
+  ConfigManager automatically initializes all three configuration files (config.yml, lang.yml, placeholders.yml) when constructed.
 </Note>
 
 ## Methods
@@ -48,13 +49,11 @@ public void reload()
 #### Example
 
 ```java
-ConfigManager configManager = Runway.getInstance().getConfigManager();
-
 // Reload all configuration files
 configManager.reload();
 
 // Don't forget to reload placeholders in ProcessHandler
-Runway.getInstance().getProcessHandler().reloadPlaceholders();
+processHandler.reloadPlaceholders();
 ```
 
 <Warning>
@@ -76,7 +75,7 @@ public Config config()
 #### Example
 
 ```java
-Config config = Runway.getInstance().getConfigManager().config();
+Config config = configManager.config();
 
 // Read configuration values
 boolean requirePrefix = config.getOrDefault("require-prefix.minimessage", true);
@@ -104,14 +103,14 @@ public Config lang()
 #### Example
 
 ```java
-Config lang = Runway.getInstance().getConfigManager().lang();
+Config lang = configManager.lang();
 
 // Get language strings
 String welcomeMessage = lang.getString("messages.welcome");
 String errorMessage = lang.getString("errors.invalid-command");
 
 // You can then process these strings with ProcessHandler
-ProcessHandler handler = Runway.getInstance().getProcessHandler();
+ProcessHandler handler = processHandler;
 Component welcome = handler.processComponent(welcomeMessage, player);
 player.sendMessage(welcome);
 ```
@@ -131,7 +130,7 @@ public Config placeholders()
 #### Example
 
 ```java
-Config placeholders = Runway.getInstance().getConfigManager().placeholders();
+Config placeholders = configManager.placeholders();
 
 // Get all custom placeholder keys
 Set<String> placeholderKeys = placeholders.singleLayerKeySet("custom-placeholders");
@@ -224,8 +223,8 @@ public class MyPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         // Get ConfigManager
-        ConfigManager configManager = Runway.getInstance().getConfigManager();
-        ProcessHandler handler = Runway.getInstance().getProcessHandler();
+        ConfigManager configManager = configManager;
+        ProcessHandler handler = processHandler;
         
         // Access main config
         Config config = configManager.config();
@@ -254,8 +253,8 @@ public class MyPlugin extends JavaPlugin {
     
     // Command to reload configs
     public void reloadConfigs() {
-        ConfigManager configManager = Runway.getInstance().getConfigManager();
-        ProcessHandler handler = Runway.getInstance().getProcessHandler();
+        ConfigManager configManager = configManager;
+        ProcessHandler handler = processHandler;
         
         // Reload all configurations
         configManager.reload();
@@ -266,7 +265,7 @@ public class MyPlugin extends JavaPlugin {
     
     // Read custom configuration values
     public void readCustomConfig() {
-        Config config = Runway.getInstance().getConfigManager().config();
+        Config config = configManager.config();
         
         // Get various types of values
         String stringValue = config.getString("my-plugin.setting");
@@ -285,7 +284,7 @@ public class MyPlugin extends JavaPlugin {
     
     // Programmatically modify config
     public void modifyConfig() {
-        Config config = Runway.getInstance().getConfigManager().config();
+        Config config = configManager.config();
         
         // Set new values
         config.set("my-plugin.last-reload", System.currentTimeMillis());
@@ -321,8 +320,8 @@ public void onEnable() {
     }
     
     // Use Runway's API
-    ConfigManager configManager = Runway.getInstance().getConfigManager();
-    ProcessHandler handler = Runway.getInstance().getProcessHandler();
+    ConfigManager configManager = configManager;
+    ProcessHandler handler = processHandler;
     
     // Your plugin logic here
 }
