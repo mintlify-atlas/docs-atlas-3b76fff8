@@ -1,0 +1,116 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Runway",
+  "projectDescription": "MiniMessage formatting support for Minecraft Paper servers with custom placeholders and protocol-level packet modification",
+  "theme": "palm",
+  "primaryColor": "#5B9BD5",
+  "lightColor": "#90CAF9",
+  "darkColor": "#1565C0",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/config-options",
+              "configuration/custom-placeholders",
+              "configuration/listeners"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/minimessage-formatting",
+              "features/placeholder-integration",
+              "features/action-bar-messages"
+            ]
+          },
+          {
+            "group": "Usage",
+            "pages": [
+              "usage/commands",
+              "usage/prefixes",
+              "usage/examples"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/process-handler",
+              "api/config-manager"
+            ]
+          },
+          {
+            "group": "Listeners",
+            "pages": [
+              "api/listeners/overview",
+              "api/listeners/system-chat",
+              "api/listeners/tablist",
+              "api/listeners/title",
+              "api/listeners/inventory",
+              "api/listeners/scoreboard",
+              "api/listeners/item"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Advanced",
+        "groups": [
+          {
+            "group": "Development",
+            "pages": [
+              "advanced/building",
+              "advanced/troubleshooting",
+              "advanced/faq"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "MiniMessage formatting support for messages, menus, titles, and more",
+    "PlaceholderAPI and MiniPlaceholders integration",
+    "Custom static placeholders with MiniMessage support",
+    "Protocol-level packet modification using PacketEvents",
+    "Configurable prefix requirements for formatting activation",
+    "Action bar message support",
+    "Multiple listener types (chat, tablist, titles, scoreboards, inventories, items)",
+    "Folia server support"
+  ],
+  "publicApiSurface": [
+    "ProcessHandler.processComponent(Component, Player)",
+    "ProcessHandler.processComponent(String, Player)",
+    "ProcessHandler.processItem(ItemStack, Player)",
+    "ProcessHandler.processItems(List<ItemStack>, Player)",
+    "ProcessHandler.reloadPlaceholders()",
+    "ConfigManager.reload()",
+    "ConfigManager.config()",
+    "ConfigManager.placeholders()",
+    "ConfigManager.lang()",
+    "/runway reload",
+    "/runway parse <text>",
+    "SystemChatListener",
+    "TablistListener",
+    "TitleListener",
+    "InventoryListener",
+    "ItemListener",
+    "ScoreboardListener"
+  ]
+}
